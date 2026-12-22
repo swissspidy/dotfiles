@@ -82,3 +82,9 @@ alias setJdk8='export JAVA_HOME=$(/usr/libexec/java_home -v 1.8)'
 
 # Alias for nproc to list number of available cores
 alias nproc="sysctl -n hw.logicalcpu"
+
+# Local LLMs (llama.cpp Metal, offline)
+alias inkling-serve="llama serve --offline -hf ggml-org/Inkling-2-Mini-GGUF:IQ4_NL -c 32768 -fa on -ctk q8_0 -ctv q8_0"
+alias inkling-chat="llama cli --offline -hf ggml-org/Inkling-2-Mini-GGUF:IQ4_NL -c 32768 -fa on -ctk q8_0 -ctv q8_0"
+alias varloop-serve="llama serve --offline -hf ggml-org/TML-d24-varloop-research-GGUF:IQ4_NL -c 32768 -fa on -ctk q8_0 -ctv q8_0"
+alias varloop-chat="llama cli --offline -hf ggml-org/TML-d24-varloop-research-GGUF:IQ4_NL -c 32768 -fa on -ctk q8_0 -ctv q8_0"

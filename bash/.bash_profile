@@ -47,6 +47,11 @@ if [ -f ~/dotfiles/bin/git-completion.bash ]; then
   . ~/dotfiles/bin/git-completion.bash
 fi
 
+# Antigravity CLI completion
+if [ -f ~/dotfiles/bin/agy-completion.bash ]; then
+  . ~/dotfiles/bin/agy-completion.bash
+fi
+
 # rupa/z
 if which brew > /dev/null && [ -f "$(brew --prefix)/etc/profile.d/z.sh" ]; then
     . "$(brew --prefix)/etc/profile.d/z.sh";
@@ -101,33 +106,43 @@ export PATH="$PATH:$HOME/.local/bin"
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
+# direnv
+if which direnv > /dev/null; then
+  eval "$(direnv hook bash)"
+fi
+
 # Command not found handler
-
-command_not_found_handle() {
-  # If the command has 3 or more words, pass it to Gemini's interactive prompt.
-  if [ "$#" -ge 3 ]; then
-    gemini --prompt-interactive="$*"
-    return $?
-  fi
-
-  # Otherwise, attempt to use Homebrew's command-not-found handler.
-  local HOMEBREW_COMMAND_NOT_FOUND_HANDLER
-  # Check if the 'brew' command exists before trying to use it.
-  if command -v brew >/dev/null; then
-    HOMEBREW_COMMAND_NOT_FOUND_HANDLER="$(brew --repository)/Library/Homebrew/command-not-found/handler.sh"
-    if [ -f "$HOMEBREW_COMMAND_NOT_FOUND_HANDLER" ]; then
-      source "$HOMEBREW_COMMAND_NOT_FOUND_HANDLER"
+# Can be overridden in .extra
+if ! declare -F command_not_found_handle > /dev/null; then
+  command_not_found_handle() {
+    # If the command has 3 or more words, pass it to Gemini's interactive prompt.
+    if [ "$#" -ge 3 ]; then
+      gemini --prompt-interactive="$*"
+      return $?
     fi
-  fi
 
-  # After attempting to source the handler, check if the function is now defined.
-  if declare -f "homebrew_command_not_found_handle" >/dev/null; then
-    # If it exists, call it with the original command and arguments.
-    homebrew_command_not_found_handle "$*"
-    return $?
-  else
-    # If the Homebrew handler isn't available, print a standard error.
-    printf "bash: %s: command not found\n" "$1" >&2
-    return 127
-  fi
-}
+    # Otherwise, attempt to use Homebrew's command-not-found handler.
+    local HOMEBREW_COMMAND_NOT_FOUND_HANDLER
+    # Check if the 'brew' command exists before trying to use it.
+    if command -v brew >/dev/null; then
+      HOMEBREW_COMMAND_NOT_FOUND_HANDLER="$(brew --repository)/Library/Homebrew/command-not-found/handler.sh"
+      if [ -f "$HOMEBREW_COMMAND_NOT_FOUND_HANDLER" ]; then
+        source "$HOMEBREW_COMMAND_NOT_FOUND_HANDLER"
+      fi
+    fi
+
+    # After attempting to source the handler, check if the function is now defined.
+    if declare -f "homebrew_command_not_found_handle" >/dev/null; then
+      # If it exists, call it with the original command and arguments.
+      homebrew_command_not_found_handle "$*"
+      return $?
+    else
+      # If the Homebrew handler isn't available, print a standard error.
+      printf "bash: %s: command not found\n" "$1" >&2
+      return 127
+    fi
+  }
+fi
+
+# Added by Antigravity CLI installer
+export PATH="/Users/pascalb/.local/bin:$PATH"
