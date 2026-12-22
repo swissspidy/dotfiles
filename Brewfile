@@ -1,120 +1,113 @@
-tap "homebrew/bundle"
-tap "homebrew/cask"
-tap "homebrew/cask-fonts"
-tap "homebrew/cask-versions"
-tap "homebrew/completions"
-tap "homebrew/core"
-tap "homebrew/dupes"
-tap "homebrew/php"
-tap "homebrew/services"
-tap "homebrew/versions"
-tap "mgrebenets/scan-build"
-brew "ack"
-brew "libyaml"
-brew "openssl"
-brew "readline"
-brew "xz"
-brew "python"
-brew "apr-util", link: true
-brew "assh"
-brew "autoconf"
+tap "git-friendly/git-friendly", trusted: true
+tap "mongodb/brew", trusted: true
+tap "rtk-ai/tap"
+tap "shivammathur/php", trusted: true
+# Tool for generating GNU Standards-compliant Makefiles
 brew "automake"
-brew "awscli"
-brew "bash"
-brew "bash-completion@2"
-brew "boost"
-brew "brew-cask-completion"
-brew "ghc", link: false
-brew "cabal-install", link: false
-brew "libpng"
+# GNU internationalization (i18n) and localization (l10n) library
 brew "gettext"
-brew "libffi", link: true
-brew "pcre"
-brew "ccze"
-brew "cmake"
-brew "convmv"
-brew "coreutils"
-brew "cpprestsdk"
-brew "curl"
-brew "libevent"
-brew "cython"
-brew "jpeg"
-brew "little-cms2"
-brew "dcraw"
-brew "diff-so-fancy"
-brew "dockutil"
-brew "lame"
-brew "libvpx"
-brew "x264"
-brew "xvid"
-brew "ffmpeg"
-brew "flawfinder"
-brew "libtool"
-brew "unixodbc"
+# Bourne-Again SHell, a UNIX command interpreter
+brew "bash"
+# Programmable completion for Bash 4.2+
+brew "bash-completion@2"
+# Ruby environment tool
+brew "chruby"
+# General-purpose data compression with high compression ratio
+brew "xz"
+# GNU multiple precision arithmetic library
 brew "gmp"
-brew "gcc"
-brew "gdb"
-brew "geoip"
-brew "geoipupdate"
-brew "giflossy"
-brew "git"
-brew "git-town"
-brew "gnu-sed", args: ["with-default-names"]
-brew "go"
-brew "grc"
-brew "grep"
-brew "icu4c"
-brew "hstr"
-brew "htop"
-brew "httpstat"
-brew "hub"
-brew "webp"
-brew "imagemagick"
-brew "iproute2mac"
-brew "oniguruma"
-brew "jq"
-brew "libmaxminddb"
-brew "libxml2"
-brew "links"
-brew "lynx"
-brew "make"
-brew "mas"
-brew "md5sha1sum"
-brew "micro"
-brew "mosh"
-brew "mysql", restart_service: true
-brew "nano"
-brew "openssl@1.1"
-brew "pkg-config"
-brew "podiff"
-brew "rename"
-brew "ruby"
-brew "sbt"
-brew "scala"
-brew "scons"
-brew "speedtest-cli"
-brew "sphinx-doc"
-brew "splint"
-brew "sslyze"
-brew "stow"
-brew "utf8proc"
-brew "subversion"
-brew "svgo"
-brew "swi-prolog"
-brew "terminal-notifier", link: false
-brew "texi2html"
-brew "thefuck"
-brew "tig"
-brew "tmux"
-brew "trash"
-brew "tree"
-brew "unzip"
-brew "wakatime-cli"
-brew "wget"
-brew "whois"
-brew "wifi-password"
-brew "z"
-brew "zsh"
-brew "zsh-completions"
-brew "mergiraf"
+# Dependency Manager for PHP
+brew "composer"
+# Good-lookin' diffs with diff-highlight and more
+brew "diff-so-fancy"
+# Diff that understands syntax
 brew "difftastic"
+# Load/unload environment variables based on $PWD
+brew "direnv"
+# Fast and simple Node.js version manager
+brew "fnm"
+# GNU awk utility
+brew "gawk"
+# GitHub command-line tool
+brew "gh"
+# Distributed revision control system
+brew "git"
+# Git extension for versioning large files
+brew "git-lfs"
+# GNU implementation of the famous stream editor
+brew "gnu-sed"
+# GNU Privacy Guard (OpenPGP)
+brew "gnupg"
+# Git-compatible distributed version control system
+brew "jj"
+# Lightweight and flexible command-line JSON processor
+brew "jq"
+# Portable Foreign Function Interface library
+brew "libffi"
+# YAML Parser
+brew "libyaml"
+# Drop-in replacement for MySQL
+brew "mariadb", link: false
+# Syntax-aware git merge driver
+brew "mergiraf"
+# Protocol buffers (Google's data interchange format)
+brew "protobuf"
+# Open source relational database management system
+brew "mysql", restart_service: :changed
+# Free (GNU) replacement for the Pico text editor
+brew "nano"
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3"
+# Phar Installation and Verification Environment (PHIVE)
+brew "phive"
+# General-purpose scripting language
+brew "php@8.2"
+# PHP Installer for Extensions
+brew "pie"
+# Fast, disk space efficient package manager
+brew "pnpm"
+# Compare textual information in two PO files
+brew "podiff"
+# Object-relational database system
+brew "postgresql@18", link: true
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.12"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.13"
+# Interpreted, interactive, object-oriented programming language
+brew "python@3.14"
+# Install Ruby, JRuby, Rubinius, TruffleRuby, or mruby
+brew "ruby-install"
+# Static analysis and lint tool, for (ba)sh scripts
+brew "shellcheck"
+# Organize software neatly under a single directory tree (e.g. /usr/local)
+brew "stow"
+# Version control system designed to be a better CVS
+brew "subversion"
+# Source code spell checker
+brew "typos-cli"
+# Extremely fast Python package installer and resolver, written in Rust
+brew "uv"
+# Internet file retriever
+brew "wget"
+# Find security issues in GitHub Actions setups
+brew "zizmor"
+# Streamline your Git workflow
+brew "git-friendly/git-friendly/git-friendly"
+# High-performance, schema-free, document-oriented database
+brew "mongodb/brew/mongodb-community"
+# Rust Token Killer - High-performance CLI proxy to minimize LLM token consumption
+brew "rtk-ai/tap/rtk", trusted: true
+# General-purpose scripting language
+brew "shivammathur/php/php@7.2"
+# General-purpose scripting language
+brew "shivammathur/php/php@7.4"
+# General-purpose scripting language
+brew "shivammathur/php/php@8.0"
+# Set of tools to manage resources and applications hosted on Google Cloud
+cask "gcloud-cli"
+# Tool to disable temporal dithering on Apple Silicon Macs
+cask "stillcolor"
+# Quicklook extension for source files
+cask "syntax-highlight"
+uv "harbor"

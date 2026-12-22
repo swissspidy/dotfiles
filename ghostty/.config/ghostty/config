@@ -1,0 +1,8 @@
+# Ghostty configuration.
+# Run `ghostty +show-config --default --docs` or see https://ghostty.org/docs/config.
+# Reload with Cmd+Shift+, on macOS.
+
+keybind = cmd+shift+right=next_tab
+keybind = cmd+shift+left=previous_tab
+
+macos-icon = chalkboard

@@ -1,22 +1,36 @@
+#!/usr/bin/env bash
 #
-# Back up the old machine
+# Back up machine-local files before switching to a new Mac.
+# Note: review and copy-paste bit by bit — do not execute directly.
 #
-# Note: copy paste this file in bit by bit. Don't run it.
-#
-echo "Do not run directly. Press Ctrl-C NOW!"
-read -n 1
+echo "Do not run this file directly; copy-paste the sections you need." >&2
+exit 1
 
-# What is worth reinstalling
-./backup_homebrew       > homebrew.txt
-./backup_mas            > mas.txt
-npm list -g --depth=0 	> npm-g-list.txt
+# shellcheck disable=SC2317
+{
+	# Snapshot installed Homebrew packages (also update ~/dotfiles/Brewfile if desired).
+	mkdir -p ~/migration/home ~/migration/dotfiles ~/migration/completions
+	brew bundle dump --file=~/migration/Brewfile --force --no-vscode
 
-cp -R ~/.ssh ~/migration/home
-cp -R ~/.gnupg ~/migration/home
+	# Snapshot Node versions and global npm packages.
+	fnm list > ~/migration/fnm-list.txt
+	npm list -g --depth=0 > ~/migration/npm-g-list.txt
 
-# WiFi
-cp /Library/Preferences/SystemConfiguration/com.apple.airport.preferences.plist ~/migration
+	# Keys, credentials, and local configs.
+	cp -R ~/.ssh ~/migration/home/
+	cp -R ~/.gnupg ~/migration/home/
+	[[ -f ~/.npmrc ]] && cp ~/.npmrc ~/migration/home/
+	[[ -f ~/.composer/auth.json ]] && cp ~/.composer/auth.json ~/migration/home/composer-auth.json
 
-cp -R ~/Documents ~/migration
+	# Gitignored dotfiles.
+	[[ -f ~/dotfiles/bash/.extra ]] && cp ~/dotfiles/bash/.extra ~/migration/dotfiles/
+	[[ -f ~/dotfiles/git/.gitconfig.local ]] && cp ~/dotfiles/git/.gitconfig.local ~/migration/dotfiles/
+	[[ -f ~/dotfiles/gemini/extra.md ]] && cp ~/dotfiles/gemini/extra.md ~/migration/dotfiles/
 
-cp ~/.gitconfig.local ~/migration
+	# Custom/untracked Bash completions (e.g. agy).
+	[[ -f ~/.local/share/bash-completion/completions/agy.bash ]] &&
+		cp ~/.local/share/bash-completion/completions/agy.bash ~/migration/completions/
+
+	# Personal documents.
+	cp -R ~/Documents ~/migration/
+}

@@ -1,5 +1,6 @@
-# For easier navigation
+# shellcheck shell=bash
 
+# Easier navigation
 alias cd..="cd .."
 alias ..="cd .."
 alias ...="cd ../.."
@@ -19,37 +20,30 @@ alias lh="ls -lh"
 alias lah="ls -lah"
 
 # Files
-alias fs="stat -f \"%z bytes\""
+alias fs='stat -f "%z bytes"'
 alias t="tail -F"
 
-# Trim new lines and copy to clipboard
+# Trim newlines and copy to clipboard
 alias trimcopy="tr -d '\n' | pbcopy"
 
-# List processes
-alias paux="ps aux|grep -i"
+# List matching processes (without matching grep itself)
+alias paux="pgrep -fli"
 
-# Networking stuff
-# Networking. IP address, dig, DNS
+# Networking
 alias ip="dig +short myip.opendns.com @resolver1.opendns.com"
-alias wget="curl -O"
 
-# need to add  `code` command in PATH, see https://code.visualstudio.com/docs/setup/mac
-alias hosts="code /etc/hosts";
+# Edit hosts file (requires `code` in PATH)
+alias hosts="code /etc/hosts"
 
-# advanced-ssh-config
-if [ -x "$(command -v assh)" ]; then
-    alias ssh="assh wrapper ssh"
-fi;
-
-# Flush Directory Service cache
-alias flush="dscacheutil -flushcache"
+# Flush DNS cache
+alias flush="dscacheutil -flushcache && sudo killall -HUP mDNSResponder"
 
 # Homebrew
 alias cask="brew install --cask"
-alias brwe=brew
+alias brwe="brew"
 
 # Convenience
-alias logout="clear; logout"
+alias logout="clear; builtin logout"
 alias where="which"
 
 # Recursively delete `.DS_Store` files
@@ -57,30 +51,24 @@ alias cleanup="find . -name '*.DS_Store' -type f -ls -delete"
 
 alias diskspace_report="df -P -kHl"
 
-# Update all the things
-alias brew_update="brew -v update; brew upgrade; brew cleanup; brew doctor; npm-check -g -u"
-alias update_all="brew_update; mas upgrade; softwareupdate -i; npm install npm -g; npm update -g; sudo gem update --system; sudo gem update --no-document"
+# Update all the things (run `brew doctor` after `;` so warnings don't stop `update_all`)
+alias brew_update="brew update && brew upgrade && brew cleanup; brew doctor"
+alias update_all="brew_update; softwareupdate -i -a && npm install -g npm@latest && npm update -g"
 
 # Git
 alias g="git"
 alias gti="git"
 alias status="git fetch && git status"
 
-# Undo a `git push`
-alias undopush="git push -f origin HEAD^:master"
+# Undo the last `git push` on the current branch
+alias undopush='git push --force-with-lease origin HEAD^:"$(git branch --show-current)"'
 
 # Subversion
 alias sup="svn up --ignore-externals"
-alias vcsclean="find . -name \"*.orig\" -delete && find . -name \"*.rej\" -delete"
-alias svnclean="svn revert -R * && vcsclean && sup"
+alias vcsclean="find . \( -name '*.orig' -o -name '*.rej' \) -type f -delete"
+alias svnclean="svn revert -R . && vcsclean && sup"
 
-# Java
-
-alias setJdk6='export JAVA_HOME=$(/usr/libexec/java_home -v 1.6)'
-alias setJdk7='export JAVA_HOME=$(/usr/libexec/java_home -v 1.7)'
-alias setJdk8='export JAVA_HOME=$(/usr/libexec/java_home -v 1.8)'
-
-# Alias for nproc to list number of available cores
+# List number of available logical CPU cores
 alias nproc="sysctl -n hw.logicalcpu"
 
 # Local LLMs (llama.cpp Metal, offline)

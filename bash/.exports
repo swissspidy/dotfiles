@@ -1,15 +1,18 @@
-# nano as default
+# shellcheck shell=bash
+
+# nano as default editor
 export EDITOR="nano"
+export VISUAL="$EDITOR"
 
-# Prefer US English and use UTF-8
-export LC_ALL="en_US.UTF-8"
-export LANG="en_US"
+# Prefer US English with UTF-8 (avoid setting LC_ALL globally so individual LC_* still work)
+export LANG="en_US.UTF-8"
 
-export HOMEBREW_CASK_OPTS="--appdir=/Applications"
+# Colorize BSD ls output on macOS
+export CLICOLOR=1
+
+# Hide Apple's bash 3.2 -> zsh deprecation warning when /bin/bash is invoked
+export BASH_SILENCE_DEPRECATION_WARNING=1
 
 # Subversion
-export SVN_EDITOR="nano"
-export SVN_MERGE="/Users/Pascal/dotfiles/bin/svn-p4merge.bash"
-
-# Go
-export GOPATH=$HOME/go
+export SVN_EDITOR="$EDITOR"
+export SVN_MERGE="$HOME/dotfiles/bin/svn-p4merge.bash"

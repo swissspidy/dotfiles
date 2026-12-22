@@ -1,119 +1,150 @@
+# shellcheck shell=bash
+
 # Git
 
 apply() {
-	patch -p0 -i $1;
+	patch -p0 -i "$1"
 }
 
 clone() {
-    git clone --depth=1 $1
-    cd $(basename ${1%.*})
-    pull
+	local url="${1%/}"
+	local dir
+	dir="$(basename "${url%.git}")"
+	git clone --depth=1 "$1" && cd "$dir" || return
+	if command -v pull >/dev/null 2>&1; then
+		pull
+	fi
 }
 
 # cd into whatever is the forefront Finder window.
-cdf() {  # short for cdfinder
-	cd "`osascript -e 'tell app "Finder" to POSIX path of (insertion location as alias)'`"
+cdf() {
+	local target
+	target="$(osascript -e 'tell app "Finder" to POSIX path of (insertion location as alias)')" || return
+	cd "$target" || return
 }
 
 main() {
-	git checkout $(git symbolic-ref refs/remotes/origin/HEAD | sed 's@^refs/remotes/origin/@@')
+	local ref
+	if ! ref="$(git symbolic-ref --quiet refs/remotes/origin/HEAD)"; then
+		echo "origin/HEAD is not set; run: git remote set-head origin -a" >&2
+		return 1
+	fi
+	git switch "${ref#refs/remotes/origin/}"
 }
 
 # SVN
 
 ghpatch() {
-    gh pr diff $1 --repo=WordPress/wordpress-develop | patch -p1
+	gh pr diff "$1" --repo=WordPress/wordpress-develop | patch -p1
 }
 
-# Network
+# Network
 
 # whois a domain or a URL
 whois() {
-	local domain=$(echo "$1" | awk -F/ '{print $3}') # get domain from URL
-	if [ -z $domain ] ; then
-		domain=$1
+	local domain
+	domain="$(printf '%s\n' "$1" | awk -F/ '{print $3}')"
+	if [[ -z "$domain" ]]; then
+		domain="$1"
 	fi
+	domain="${domain#*@}"
+	domain="${domain%%:*}"
 	echo "Getting whois record for: $domain …"
 
-	# avoid recursion
-	                         # strip extra fluff
-	/usr/bin/whois $domain | sed '/NOTICE:/q'
+	# Use `command` to avoid recursion; strip extra fluff.
+	command whois "$domain" | sed '/NOTICE:/q'
 }
 
-# NOTE: Requires GNU sed (e.g. via homebrew and added to PATH in .extra)
-localip(){
-	function _localip(){ echo "📶  "$(ipconfig getifaddr "$1"); }
-	export -f _localip
-	local purple="\x1B\[35m" reset="\x1B\[m"
-	networksetup -listallhardwareports | \
-		sed -r "s/Hardware Port: (.*)/${purple}\1${reset}/g" | \
-		sed -r "s/Device: (en.*)$/_localip \1/e" | \
-		sed -r "s/Ethernet Address:/📘 /g" | \
-		sed -r "s/(VLAN Configurations)|==*//g"
+localip() {
+	local purple=$'\e[35m' reset=$'\e[0m' line dev ip
+	while IFS= read -r line; do
+		case "$line" in
+			"Hardware Port: "*)
+				printf '%s%s%s\n' "$purple" "${line#Hardware Port: }" "$reset"
+				;;
+			"Device: en"*)
+				dev="${line#Device: }"
+				ip="$(ipconfig getifaddr "$dev" 2>/dev/null)"
+				printf '📶  %s\n' "$ip"
+				;;
+			"Ethernet Address:"*)
+				printf '📘 %s\n' "${line#Ethernet Address:}"
+				;;
+			"VLAN Configurations"*|"=="*)
+				;;
+			*)
+				printf '%s\n' "$line"
+				;;
+		esac
+	done < <(networksetup -listallhardwareports)
 }
 
-# preview csv files. source: http://stackoverflow.com/questions/1875305/command-line-csv-viewer
-csvpreview(){
-      sed 's/,,/, ,/g;s/,,/, ,/g' "$@" | column -s, -t | less -#2 -N -S
+# Preview CSV files. Source: https://stackoverflow.com/questions/1875305/command-line-csv-viewer
+csvpreview() {
+	sed 's/,,/, ,/g;s/,,/, ,/g' "$@" | column -s, -t | less -#2 -N -S
 }
 
 # Extract archives - use: extract <file>
 # Based on http://dotfiles.org/~pseup/.bashrc
 extract() {
-	if [ -f "$1" ] ; then
-		local filename=$(basename "$1")
-		local foldername="${filename%%.*}"
-		local fullpath=`perl -e 'use Cwd "abs_path";print abs_path(shift)' "$1"`
-		local didfolderexist=false
-		if [ -d "$foldername" ]; then
-			didfolderexist=true
-			read -p "$foldername already exists, do you want to overwrite it? (y/n) " -n 1
-			echo
-			if [[ $REPLY =~ ^[Nn]$ ]]; then
-				return
-			fi
-		fi
-		mkdir -p "$foldername" && cd "$foldername"
-		case $1 in
-			*.tar.bz2) tar xjf "$fullpath" ;;
-			*.tar.gz) tar xzf "$fullpath" ;;
-			*.tar.xz) tar Jxvf "$fullpath" ;;
-			*.tar.Z) tar xzf "$fullpath" ;;
-			*.tar) tar xf "$fullpath" ;;
-			*.taz) tar xzf "$fullpath" ;;
-			*.tb2) tar xjf "$fullpath" ;;
-			*.tbz) tar xjf "$fullpath" ;;
-			*.tbz2) tar xjf "$fullpath" ;;
-			*.tgz) tar xzf "$fullpath" ;;
-			*.txz) tar Jxvf "$fullpath" ;;
-			*.zip) unzip "$fullpath" ;;
-			*) echo "'$1' cannot be extracted via extract()" && cd .. && ! $didfolderexist && rm -r "$foldername" ;;
-		esac
-	else
-		echo "'$1' is not a valid file"
+	if [[ ! -f "$1" ]]; then
+		echo "'$1' is not a valid file" >&2
+		return 1
 	fi
+
+	local filename foldername fullpath didfolderexist=false
+	filename="$(basename "$1")"
+	case "$filename" in
+		*.tar.bz2|*.tar.gz|*.tar.xz|*.tar.zst|*.tar.Z) foldername="${filename%.tar.*}" ;;
+		*) foldername="${filename%.*}" ;;
+	esac
+	fullpath="$(realpath "$1")" || return
+
+	if [[ -d "$foldername" ]]; then
+		didfolderexist=true
+		read -r -p "$foldername already exists, do you want to overwrite it? (y/N) " -n 1
+		echo
+		if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+			return 0
+		fi
+	fi
+
+	mkdir -p "$foldername" && cd "$foldername" || return
+	case "$filename" in
+		*.tar.bz2|*.tar.gz|*.tar.xz|*.tar.zst|*.tar.Z|*.tar|*.taz|*.tb2|*.tbz|*.tbz2|*.tgz|*.txz|*.tzst)
+			tar xf "$fullpath"
+			;;
+		*.zip)
+			unzip "$fullpath"
+			;;
+		*)
+			echo "'$1' cannot be extracted via extract()" >&2
+			cd .. || return
+			[[ "$didfolderexist" == false ]] && rmdir "$foldername"
+			return 1
+			;;
+	esac
 }
 
-# who is using the laptop's iSight camera?
-camerausedby() {
-	echo "Checking to see who is using the iSight camera… 📷"
-	usedby=$(lsof | grep -w "AppleCamera\|USBVDC\|iSight" | awk '{printf $2"\n"}' | xargs ps)
-	echo -e "Recent camera uses:\n$usedby"
-}
-
-# direct it all to /dev/null
+# Direct all output to /dev/null
 nullify() {
-  "$@" >/dev/null 2>&1
+	"$@" >/dev/null 2>&1
 }
 
-# measure time to first byte
-# source: https://gist.github.com/acdha/1402514
+# Measure time to first byte. Source: https://gist.github.com/acdha/1402514
 ttfb() {
+	local url sep
 	while (($#)); do
-		echo $1
+		url="$1"
+		if [[ "$url" == *\?* ]]; then
+			sep="&"
+		else
+			sep="?"
+		fi
+		echo "$url"
 		curl -so /dev/null -H "Pragma: no-cache" -H "Cache-Control: no-cache" \
 			-w "%{http_code}\tPre-Transfer: %{time_pretransfer}\tStart Transfer: %{time_starttransfer}\tTotal: %{time_total}\tSize: %{size_download}\n" \
-			"$1?`date +%s`"
+			"${url}${sep}$(date +%s)"
 		shift
 	done
 }

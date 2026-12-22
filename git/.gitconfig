@@ -6,50 +6,53 @@
 	st = status
 	co = checkout
 	cp = cherry-pick
-	df = diff --color --color-words --abbrev
-	l  = log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit --
+	df = diff --color-words --abbrev
+	dft = -c diff.external=difft diff
+	l  = log --graph --pretty=tformat:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit
 	ls = ls-files
 	undo = reset --soft HEAD^
 	amend = commit --amend
-	unstage = reset HEAD
+	unstage = restore --staged
 	commits-per-user = shortlog -s -n
 
 	# Show the diff between the latest commit and the current state
 	d  = !"git diff-index --quiet HEAD -- || clear; git --no-pager diff --patch-with-stat"
 
 	# See https://johnblackbourn.com/git-changelog-generator
-	changelog = "!_() { t=$(git describe --abbrev=0 --tags); git log ${t}..HEAD --no-merges --pretty=format:'* %s'; }; _"
+	changelog = "!_() { t=$(git describe --abbrev=0 --tags); git log \"${t}..HEAD\" --no-merges --pretty=format:'* %s'; }; _"
 
-	# Apply patch from remote PR.
-    applypr = "!f() { \
-        curl -L https://github.com/WordPress/wordpress-develop/pull/$1.diff | patch -p1; \
-    }; f"
+	# Apply patch from remote WordPress PR.
+	applypr = "!f() { \
+		curl -fsSL \"https://github.com/WordPress/wordpress-develop/pull/${1:?usage: git applypr <pr>}.diff\" | patch -p1; \
+	}; f"
 
-	# Save patch file to Desktop
-    patch = "!f() { \
-        git add . && git diff --cached --no-color > ~/Desktop/$1.diff; \
-    }; f"
+	# Save patch file to Desktop (stages all working tree changes, including untracked files).
+	patch = "!f() { \
+		: \"${1:?usage: git patch <name>}\"; \
+		git add . && git diff --cached --no-color > \"$HOME/Desktop/$1.diff\"; \
+	}; f"
 
 	# Find commits by source code.
-    cc = "!f() { \
-        git log --pretty=custom --decorate --date=short -S\"$1\"; \
-    }; f"
+	cc = "!f() { \
+		git log --pretty=custom --decorate --date=short -S\"$1\"; \
+	}; f"
 
 	# Find commits by commit message.
-    cm = "!f() { \
-        git log --pretty=custom --decorate --date=short --grep=\"$1\"; \
-    }; f"
+	cm = "!f() { \
+		git log --pretty=custom --decorate --date=short --grep=\"$1\"; \
+	}; f"
 
-	# Remove the tag with the specified tag name if exists and tag the latest commit with that name.
-    retag = "!f() { \
-        git tag -d "$1" &> /dev/null; \
-        git tag $1; \
-    }; f"
+	# Remove the tag with the specified tag name if it exists and tag the latest commit with that name.
+	retag = "!f() { \
+		git tag -d \"$1\" >/dev/null 2>&1; \
+		git tag \"$1\"; \
+	}; f"
 
 	# Squash the last N commits together.
-	squash = "!f(){ git reset --soft HEAD~${1} && git commit --edit -m\"$(git log --format=%B --reverse HEAD..HEAD@{1})\"; };f"
+	squash = "!f() { git reset --soft \"HEAD~${1}\" && git commit --edit -m\"$(git log --format=%B --reverse HEAD..HEAD@{1})\"; }; f"
+
 [color]
-	ui = always
+	ui = auto
 
 [color "diff"]
 	meta = yellow bold
@@ -86,20 +89,20 @@
 	pager = diff-so-fancy | less --tabs=4 -RFX
 
 [diff]
+	algorithm = histogram
+	# Emit -p0 diffs (matches WordPress Trac and `apply()`). Note: plain `git apply` needs `-p0`.
 	noprefix = true
 	mnemonicprefix = false
-	compactionHeuristic = true
 	tool = p4mergetool
 
 [difftool "p4mergetool"]
-	cmd = /Applications/p4merge.app/Contents/Resources/launchp4merge $LOCAL $REMOTE
+	cmd = /Applications/p4merge.app/Contents/Resources/launchp4merge \"$LOCAL\" \"$REMOTE\"
+
+[difftool "difftastic"]
+	cmd = difft \"$LOCAL\" \"$REMOTE\"
 
 [diff "podiff"]
 	command = /opt/homebrew/bin/podiff -D-u -L
-
-[diff "lockb"]
-	textconv = bun
-	binary = true
 
 [fetch]
 	prune = true
@@ -109,58 +112,59 @@
 	format = openpgp
 
 [help]
-	# correct typos
-	autocorrect = 1
+	# Prompt before running a guessed typo correction (in modern Git, `1` runs immediately).
+	autocorrect = prompt
+
+[init]
+	defaultBranch = main
 
 [merge]
+	conflictstyle = zdiff3
 	tool = p4mergetool
 
 [mergetool "p4mergetool"]
-	cmd = /Applications/p4merge.app/Contents/Resources/launchp4merge $PWD/$BASE $PWD/$REMOTE $PWD/$LOCAL $PWD/$MERGED
+	cmd = /Applications/p4merge.app/Contents/Resources/launchp4merge \"$PWD/$BASE\" \"$PWD/$REMOTE\" \"$PWD/$LOCAL\" \"$PWD/$MERGED\"
 	trustExitCode = false
 
 [mergetool]
 	keepBackup = false
 
 [pretty]
-    custom = "%C(magenta)%h%C(red)%d %C(yellow)%ar %C(green)%s %C(yellow)(%an)"
-    #                     │        │            │            │             └─ author name
-    #                     │        │            │            └─ message
-    #                     │        │            └─ date (relative)
-    #                     │        └─ decorations (branch, heads or tags)
-    #                     └─ hash (abbreviated)
+	custom = "%C(magenta)%h%C(red)%d %C(yellow)%ar %C(green)%s %C(yellow)(%an)"
+	#                     │        │            │            │             └─ author name
+	#                     │        │            │            └─ message
+	#                     │        │            └─ date (relative)
+	#                     │        └─ decorations (branch, heads or tags)
+	#                     └─ hash (abbreviated)
 
 [push]
-	# push easily. http://stackoverflow.com/a/23918418/89484
 	default = current
+	autoSetupRemote = true
 	followTags = true
+
+[pull]
+	rebase = true
 
 [rebase]
 	autostash = true
+
+[rerere]
+	enabled = true
 
 [stash]
 	showPatch = true
 
 [user]
-    # Don't guess the user's identity.
-    # https://github.com/git/git/blob/90f7b16b3adc78d4bbabbd426fb69aa78c714f71/Documentation/config.txt#L2847-L2855
-    useConfigOnly = true
+	# Don't guess the user's identity.
+	useConfigOnly = true
 	name = Pascal Birchler
 	email = hello@pascalbirchler.ch
-
-[pull]
-	rebase = true
 
 # Pushes to GitHub use SSH, pulls use HTTPS.
 [url "https://github.com/"]
 	insteadOf = git@github.com:
 [url "git@github.com:"]
 	pushInsteadOf = https://github.com/
-
-[include]
-	# use separate file for username / github token / etc.
-	# at the end so it can override any of the above configs
-	path = ~/.gitconfig.local
 
 [filter "lfs"]
 	clean = git-lfs clean -- %f
@@ -169,13 +173,18 @@
 	required = true
 
 [credential "https://github.com"]
-	helper = 
+	helper =
 	helper = !/opt/homebrew/bin/gh auth git-credential
 
 [credential "https://gist.github.com"]
-	helper = 
+	helper =
 	helper = !/opt/homebrew/bin/gh auth git-credential
 
 [merge "mergiraf"]
 	name = mergiraf
 	driver = mergiraf merge --git %O %A %B -s %S -x %X -y %Y -p %P -l %L
+
+[include]
+	# Use a separate file for machine-specific overrides (email, signing key, etc.).
+	# Kept at the very end so it can override any of the above settings.
+	path = ~/.gitconfig.local

@@ -1,97 +1,115 @@
+#!/usr/bin/env bash
 #
-# Set up the new machine
+# Set up a new Mac.
+# Note: review and copy-paste bit by bit — do not execute directly.
 #
-# Note: copy paste this file in bit by bit. Don't run it.
-#
-echo "Do not run directly. Press Ctrl-C NOW!"
-read -n 1
+echo "Do not run this file directly; copy-paste the sections you need." >&2
+exit 1
 
-################################################
-# Xcode Command Line Tools
-################################################
+# shellcheck disable=SC2317
+{
+	DOTFILES="$HOME/dotfiles"
 
-if ! xcode-select --print-path &> /dev/null; then
+	################################################
+	# Xcode Command Line Tools
+	################################################
 
-    # Prompt user to install the XCode Command Line Tools
-    xcode-select --install &> /dev/null
+	if ! xcode-select --print-path &>/dev/null; then
+		xcode-select --install &>/dev/null
+		until xcode-select --print-path &>/dev/null; do
+			sleep 5
+		done
+	fi
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+	# If full Xcode.app is installed:
+	# sudo xcode-select -switch /Applications/Xcode.app/Contents/Developer
+	# sudo xcodebuild -license
 
-    # Wait until the XCode Command Line Tools are installed
-    until xcode-select --print-path &> /dev/null; do
-        sleep 5
-    done
+	################################################
+	# Homebrew & Brewfile
+	################################################
 
-    print_result $? 'Install XCode Command Line Tools'
+	/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+	if [[ -x /opt/homebrew/bin/brew ]]; then
+		eval "$(/opt/homebrew/bin/brew shellenv bash)"
+	elif [[ -x /usr/local/bin/brew ]]; then
+		eval "$(/usr/local/bin/brew shellenv bash)"
+	fi
 
-    # Point the `xcode-select` developer directory to
-    # the appropriate directory from within `Xcode.app`
-    # https://github.com/alrra/dotfiles/issues/13
+	brew bundle --file="$DOTFILES/Brewfile"
 
-    sudo xcode-select -switch /Applications/Xcode.app/Contents/Developer
-    print_result $? 'Make "xcode-select" developer directory point to Xcode'
+	################################################
+	# Switch login shell to Homebrew Bash
+	################################################
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+	BASHPATH="$(brew --prefix)/bin/bash"
+	if ! grep -qxF "$BASHPATH" /etc/shells; then
+		printf '%s\n' "$BASHPATH" | sudo tee -a /etc/shells >/dev/null
+	fi
+	chsh -s "$BASHPATH"
+	"$BASHPATH" --version | head -n 1
 
-    # Prompt user to agree to the terms of the Xcode license
-    # https://github.com/alrra/dotfiles/issues/10
+	################################################
+	# Node (fnm) & Bun
+	################################################
 
-    sudo xcodebuild -license
-    print_result $? 'Agree with the XCode Command Line Tools licence'
+	eval "$(fnm env --shell bash)"
+	fnm install --lts
+	fnm default lts-latest
 
-fi
+	# Optional: Bun
+	# curl -fsSL https://bun.sh/install | bash
 
-################################################
-# Homebrew
-################################################
+	################################################
+	# WP-CLI & lazy-loaded Bash completions
+	################################################
 
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+	mkdir -p ~/.local/bin ~/.local/share/bash-completion/completions
 
-# Install backed up formulae
-brew tap Homebrew/bundle
-(cd .. && brew bundle)
+	curl -fsSL -o ~/.local/bin/wp https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+	chmod +x ~/.local/bin/wp
 
-################################################
-# Common
-################################################
+	curl -fsSL -o ~/.local/share/bash-completion/completions/wp.bash \
+		https://raw.githubusercontent.com/wp-cli/wp-cli/master/utils/wp-completion.bash
 
-# https://github.com/jamiew/git-friendly
-bash < <( curl https://raw.github.com/jamiew/git-friendly/master/install.sh)
+	if command -v composer >/dev/null 2>&1; then
+		composer completion bash > ~/.local/share/bash-completion/completions/composer.bash
+	fi
 
-# https://github.com/rupa/z
-git clone https://github.com/rupa/z.git ~/code/z
+	# Restore any custom/untracked completions (e.g. agy.bash) into
+	# ~/.local/share/bash-completion/completions/ as needed.
 
-# Change to Bash 4 (installed by homebrew)
-BASHPATH=$(brew --prefix)/bin/bash 
-sudo bash -c 'echo $(brew --prefix)/bin/bash >> /etc/shells'
-chsh -s $BASHPATH # will set for current user only.
-echo $BASH_VERSION # should be 4.x not the old 3.2.X
+	################################################
+	# nano syntax highlighting (gitignored)
+	################################################
 
-# Install WP-CLI
-curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
-chmod +x wp-cli.phar
-sudo mv wp-cli.phar /usr/local/bin/wp
+	if [[ ! -d "$DOTFILES/nano-syntax-highlighting" ]]; then
+		git clone https://github.com/galenguyer/nano-syntax-highlighting.git \
+			"$DOTFILES/nano-syntax-highlighting"
+	fi
 
-curl -o ../bin/wp-completion.bash https://raw.githubusercontent.com/wp-cli/wp-cli/master/utils/wp-completion.bash
+	################################################
+	# Symlink dotfiles with GNU Stow
+	################################################
 
-# Install Composer
-./install_composer
+	# Pre-create target dirs and use --no-folding so runtime files (e.g.
+	# ~/.composer/auth.json and caches) aren't written back into the repo.
+	mkdir -p ~/.composer ~/.config/husky ~/.config/ghostty ~/.gemini
+	stow -d "$DOTFILES" -t "$HOME" --no-folding bash git composer husky ghostty
+	stow -d "$DOTFILES" -t "$HOME/.gemini" --no-folding gemini
 
-# Set up macOS defaults
-./configure_macos
+	# Restore gitignored local files (bash/.extra, git/.gitconfig.local,
+	# gemini/extra.md, ~/.composer/auth.json), then lock down permissions:
+	# chmod 600 "$DOTFILES/bash/.extra" ~/.composer/auth.json
+	# chmod 700 ~/.ssh
 
-# move git credentials into ~/.gitconfig.local
-# http://stackoverflow.com/a/13615531/89484
-# now .gitconfig can be shared across all machines and only the .local changes
+	# Install global Composer packages:
+	# composer global install
 
-# Add symlinks
-(cd .. && stow bash)
-(cd .. && stow git)
-(cd .. && stow composer)
+	################################################
+	# macOS defaults (review before running on a managed Mac)
+	################################################
 
-
-(cd .. && stow -t ~/.gemini gemini)
-
-# add manual symlink for assh config
+	"$DOTFILES/migration/configure_macos"
+}
