@@ -1,0 +1,73 @@
+name: ShellCheck
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "bash/**"
+      - "bin/**"
+      - "husky/**"
+      - "migration/**"
+      - ".github/workflows/shellcheck.yml"
+  pull_request:
+    paths:
+      - "bash/**"
+      - "bin/**"
+      - "husky/**"
+      - "migration/**"
+      - ".github/workflows/shellcheck.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shellcheck:
+    name: Lint shell scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run ShellCheck
+        run: |
+          shellcheck --version
+          shellcheck \
+            bash/.bash_profile \
+            bash/.bashrc \
+            bash/.bash_prompt \
+            bash/.exports \
+            bash/.aliases \
+            bash/.functions \
+            husky/.config/husky/init.sh \
+            bin/svn-p4merge.bash \
+            migration/backup_old_machine \
+            migration/setup_new_machine \
+            migration/configure_macos
+
+      - name: Check shell syntax
+        run: |
+          for f in \
+            bash/.bash_profile \
+            bash/.bashrc \
+            bash/.bash_prompt \
+            bash/.exports \
+            bash/.aliases \
+            bash/.functions \
+            bin/svn-p4merge.bash \
+            migration/backup_old_machine \
+            migration/setup_new_machine \
+            migration/configure_macos
+          do
+            bash -n "$f"
+          done
+          sh -n husky/.config/husky/init.sh

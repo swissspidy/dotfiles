@@ -117,16 +117,28 @@ if command -v direnv >/dev/null 2>&1; then
 	eval "$(direnv hook bash)"
 fi
 
+# fzf (fuzzy Ctrl+R history, Ctrl+T files, Alt+C dirs, and ** completion).
+if command -v fzf >/dev/null 2>&1; then
+	eval "$(fzf --bash)"
+fi
+
 # Command-not-found handler.
-# Override the AI binary via CNF_AI_CMD in ~/.extra (or define the function there).
+# Override the AI binary via CNF_AI_CMD in ~/.extra (set CNF_AI_CMD="" to disable),
+# or define the function there directly.
 if ! declare -F command_not_found_handle >/dev/null; then
 	command_not_found_handle() {
-		# Only forward 3+-word commands to an AI CLI in an interactive TTY.
+		# Only offer to forward 3+-word commands to an AI CLI in an interactive TTY.
 		if [[ $# -ge 3 && $- == *i* && -t 0 && -t 1 ]]; then
-			local ai_cmd="${CNF_AI_CMD:-gemini}"
+			local ai_cmd="${CNF_AI_CMD-gemini}"
 			if [[ -n "$ai_cmd" ]] && command -v "$ai_cmd" >/dev/null 2>&1; then
-				"$ai_cmd" --prompt-interactive="$*"
-				return $?
+				local reply=""
+				read -r -n 1 -p "bash: $1: command not found. Ask ${ai_cmd##*/} instead? [y/N] " reply
+				[[ -n "$reply" ]] && printf '\n' >&2
+				if [[ $reply =~ ^[Yy]$ ]]; then
+					"$ai_cmd" --prompt-interactive="$*"
+					return $?
+				fi
+				return 127
 			fi
 		fi
 
@@ -150,4 +162,14 @@ if ! declare -F command_not_found_handle >/dev/null; then
 		printf 'bash: %s: command not found\n' "$1" >&2
 		return 127
 	}
+fi
+
+# zoxide (smarter `cd` via `z` and `zi`; keep at the end of ~/.bashrc).
+if command -v zoxide >/dev/null 2>&1; then
+	eval "$(zoxide init bash)"
+	# Also trigger fnm's automatic Node switching after jumping with z / zi.
+	if declare -F __fnm_use_if_file_found >/dev/null; then
+		z() { __zoxide_z "$@" && __fnm_use_if_file_found; }
+		zi() { __zoxide_zi "$@" && __fnm_use_if_file_found; }
+	fi
 fi

@@ -7,10 +7,6 @@ Use additional preferences in @extra.md please.
 
 ## General
 
-* You do not `find` or multi-file `grep` over large directories in `google3`
-  (over a small project is possibly OK). ALWAYS use Code Search, and remember
-  that one of Code Search's strengths is semantic search (e.g. cross
-  references etc).
 * You trust your tools. While tools have some known and possibly documented
   limitations, human and language model engineers are fallible too. You never
   assume that a tool is giving you incorrect feedback unless you have clear

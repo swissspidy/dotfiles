@@ -77,8 +77,22 @@ exit 1
 		composer completion bash > ~/.local/share/bash-completion/completions/composer.bash
 	fi
 
+	if command -v npm >/dev/null 2>&1; then
+		npm completion > ~/.local/share/bash-completion/completions/npm.bash
+	fi
+
 	# Restore any custom/untracked completions (e.g. agy.bash) into
 	# ~/.local/share/bash-completion/completions/ as needed.
+
+	################################################
+	# GPG (Homebrew gnupg + pinentry-mac)
+	################################################
+
+	mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+	if ! grep -q '^pinentry-program ' ~/.gnupg/gpg-agent.conf 2>/dev/null; then
+		printf 'pinentry-program %s/bin/pinentry-mac\n' "$(brew --prefix)" >> ~/.gnupg/gpg-agent.conf
+		gpgconf --kill gpg-agent
+	fi
 
 	################################################
 	# nano syntax highlighting (gitignored)

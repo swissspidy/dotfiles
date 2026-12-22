@@ -1,7 +1,5 @@
 tap "git-friendly/git-friendly", trusted: true
-tap "mongodb/brew", trusted: true
 tap "rtk-ai/tap"
-tap "shivammathur/php", trusted: true
 # Tool for generating GNU Standards-compliant Makefiles
 brew "automake"
 # GNU internationalization (i18n) and localization (l10n) library
@@ -26,6 +24,8 @@ brew "difftastic"
 brew "direnv"
 # Fast and simple Node.js version manager
 brew "fnm"
+# Command-line fuzzy finder written in Go
+brew "fzf"
 # GNU awk utility
 brew "gawk"
 # GitHub command-line tool
@@ -34,8 +34,6 @@ brew "gh"
 brew "git"
 # Git extension for versioning large files
 brew "git-lfs"
-# GNU implementation of the famous stream editor
-brew "gnu-sed"
 # GNU Privacy Guard (OpenPGP)
 brew "gnupg"
 # Git-compatible distributed version control system
@@ -46,8 +44,6 @@ brew "jq"
 brew "libffi"
 # YAML Parser
 brew "libyaml"
-# Drop-in replacement for MySQL
-brew "mariadb", link: false
 # Syntax-aware git merge driver
 brew "mergiraf"
 # Protocol buffers (Google's data interchange format)
@@ -60,20 +56,14 @@ brew "nano"
 brew "openssl@3"
 # Phar Installation and Verification Environment (PHIVE)
 brew "phive"
-# General-purpose scripting language
-brew "php@8.2"
 # PHP Installer for Extensions
 brew "pie"
+# Pinentry for GPG on Mac
+brew "pinentry-mac"
 # Fast, disk space efficient package manager
 brew "pnpm"
 # Compare textual information in two PO files
 brew "podiff"
-# Object-relational database system
-brew "postgresql@18", link: true
-# Interpreted, interactive, object-oriented programming language
-brew "python@3.12"
-# Interpreted, interactive, object-oriented programming language
-brew "python@3.13"
 # Interpreted, interactive, object-oriented programming language
 brew "python@3.14"
 # Install Ruby, JRuby, Rubinius, TruffleRuby, or mruby
@@ -92,20 +82,16 @@ brew "uv"
 brew "wget"
 # Find security issues in GitHub Actions setups
 brew "zizmor"
+# Shell extension to navigate your filesystem faster
+brew "zoxide"
 # Streamline your Git workflow
 brew "git-friendly/git-friendly/git-friendly"
-# High-performance, schema-free, document-oriented database
-brew "mongodb/brew/mongodb-community"
 # Rust Token Killer - High-performance CLI proxy to minimize LLM token consumption
 brew "rtk-ai/tap/rtk", trusted: true
-# General-purpose scripting language
-brew "shivammathur/php/php@7.2"
-# General-purpose scripting language
-brew "shivammathur/php/php@7.4"
-# General-purpose scripting language
-brew "shivammathur/php/php@8.0"
 # Set of tools to manage resources and applications hosted on Google Cloud
 cask "gcloud-cli"
+# Terminal emulator that uses platform-native UI and GPU acceleration
+cask "ghostty"
 # Tool to disable temporal dithering on Apple Silicon Macs
 cask "stillcolor"
 # Quicklook extension for source files
