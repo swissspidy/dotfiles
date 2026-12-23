@@ -129,7 +129,7 @@ if ! declare -F command_not_found_handle >/dev/null; then
 	command_not_found_handle() {
 		# Only offer to forward 3+-word commands to an AI CLI in an interactive TTY.
 		if [[ $# -ge 3 && $- == *i* && -t 0 && -t 1 ]]; then
-			local ai_cmd="${CNF_AI_CMD-gemini}"
+			local ai_cmd="${CNF_AI_CMD-agy}"
 			if [[ -n "$ai_cmd" ]] && command -v "$ai_cmd" >/dev/null 2>&1; then
 				local reply=""
 				read -r -n 1 -p "bash: $1: command not found. Ask ${ai_cmd##*/} instead? [y/N] " reply
